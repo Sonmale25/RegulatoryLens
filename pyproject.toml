@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "regulatory-lens"
+version = "0.1.0"
+description = "Evidence-first RAG research assistant for official RBI regulatory documents."
+readme = "docs/PROJECT_BRIEF.md"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "pydantic>=2.7,<3.0",
+    "pydantic-settings>=2.2,<3.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0,<9.0",
+    "ruff>=0.5,<1.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+extend-exclude = [".cache", ".venv", "data", "reports", "docs"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

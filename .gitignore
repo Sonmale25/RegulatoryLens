@@ -1,0 +1,34 @@
+# Virtual environments & Python caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+
+# Local caches & temp files (D:\RegulatoryLens\.cache)
+.cache/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Raw corpus PDFs, processed text & generated vector/sparse indices
+data/raw/*.pdf
+data/raw/*.PDF
+data/processed/
+data/index/
+
+# Generated evaluation JSON/CSV artifacts (keep milestone review/preflight markdown reports)
+reports/*.json
+reports/*.csv
+
+# OS / IDE artifacts
+.DS_Store
+Thumbs.db

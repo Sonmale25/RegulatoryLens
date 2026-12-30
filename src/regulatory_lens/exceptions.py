@@ -13,6 +13,10 @@ class ManifestValidationError(RegulatoryLensError):
     """Raised when corpus manifest metadata or PDF checksum validation fails."""
 
 
+class DocumentExtractionError(RegulatoryLensError):
+    """Raised when PDF text extraction fails due to corrupt, unreadable, or encrypted files."""
+
+
 class IndexNotReadyError(RegulatoryLensError):
     """Raised when required local index artifacts are missing."""
 

@@ -1,6 +1,7 @@
 # Implementation Plan & Test Strategy — RegulatoryLens
 
-> **Document Status:** Pre-implementation plan. **Do not install packages, download PDFs, or write source code until approved to begin execution.**  
+> **Document Status:** Active implementation plan (M0, M1, M2, M3, M6.1, M6.2, and M6.3 implemented and verified offline; M4, M5, live LLM providers, and real RBI corpus/benchmark remain pending).
+>
 > **Time Budget:** Single-day build (~5–6 focused hours) for P0 MVP + P1 eval/polish.
 
 ---
@@ -21,14 +22,14 @@ flowchart LR
 
 | Milestone | Priority | Est. Time | Deliverables | Exit Criteria |
 | :--- | :---: | :---: | :--- | :--- |
-| **M0: Environment, Repo & Contracts** | P0 | ~30 min | Redirect `TEMP`/`TMP`/`UV_CACHE_DIR` to `D:\`; create `D:\RegulatoryLens\.venv` (Python 3.11.9); inspect `D:\OllamaModels`; create `pyproject.toml`, `.gitignore`, `.env.example`, `models.py`, `config.py`, `exceptions.py`, `corpus_manifest.example.json` | Clean venv imports `pydantic`; `models.py` schema tests pass; `C:` untouched |
-| **M1: Ingestion & Page-Preserving Extraction** | P0 | ~50 min | `ingestion/manifest.py`, `ingestion/pdf_loader.py` (PyMuPDF), `ingestion/chunker.py` + unit tests using synthetic fixtures | Manifest/SHA-256 validator works; 1-indexed pages preserved; low-text pages flagged & skipped; page-scoped chunker deterministic |
-| **M2: Indexing & Hybrid Retrieval** | P0 | ~60 min | `indexing/embedder.py`, `vector_store.py`, `sparse_index.py` (JSONL), `builder.py` (`index_manifest.json`), `retrieval/rrf.py`, `retriever.py`, `cli.py ingest` + unit tests | `dense`, `bm25`, `hybrid` return typed `RetrievalHit`s; integrity mismatch check verified; offline tests pass |
-| **M3: Sufficiency Gate, Prompts, LLM & Citations** | P0 | ~60 min | `retrieval/gate.py`, `generation/providers.py` (`MockLLMProvider` + selected live adapter), `prompts.py` (escaped delimiters), `citations.py`, `generator.py`, `pipeline.py`, `cli.py query` | Injection test passes; fabricated `[C99]` stripped; abstention gate & sentinel return `abstained=True`; live LLM smoke check works if configured |
-| **M4: Streamlit Interactive UI** | P0 | ~45 min | `app/streamlit_app.py` (cached load, sidebar disclaimer/stats/mode selector, answer/abstention UI, expandable citation cards with status/dates/scores) | App launches on `localhost`, handles missing index / blank input gracefully, renders citations & abstentions cleanly |
-| **M5: Optional Cross-Encoder Reranking** | P1 | ~30 min | `retrieval/reranker.py` behind `ENABLE_RERANKER` flag + fallback test | Toggling flag switches `hybrid` / `hybrid_rerank`; simulated failure falls back cleanly (`fallback_used=True`) |
-| **M6: Evaluation Harness & Verified Benchmark** | P0/P1 | ~50 min | `evaluation/metrics.py`, `runner.py`, `reporter.py`, `cli.py eval` (`--retrieval-only` supported) + verified 20–30 item `eval_benchmark.jsonl` (once corpus PDFs supplied) | Unit tests for metric math pass; real benchmark generates JSON + Markdown reports (and optional CSV manual review sheet) |
-| **M7: Hardening, README & Reproducibility Audit** | P0 | ~25 min | `README.md` (setup, `D:\` env notes, honest limitations/disclaimer, sample commands), full offline `pytest`, `ruff` lint pass, final doc sync | Fresh-readiness check passes; no secrets, no invented claims, clean repo tree |
+| **M0: Environment, Repo & Contracts** | P0 | ~30 min | Redirect `TEMP`/`TMP`/`UV_CACHE_DIR` to `D:\`; create `D:\RegulatoryLens\.venv` (Python 3.11.9); create `pyproject.toml`, `.gitignore`, `.env.example`, `models.py`, `config.py`, `exceptions.py`, `logging_config.py` | **Complete** (verified offline) |
+| **M1: Ingestion & Page-Preserving Extraction** | P0 | ~50 min | `ingestion/manifest.py`, `checksum.py`, `pdf_loader.py` (PyMuPDF), `batch.py`, `chunker.py` + unit tests using synthetic fixtures | **Complete** (verified offline) |
+| **M2: Indexing & Hybrid Retrieval** | P0 | ~60 min | `indexing/embedder.py`, `vector_store.py`, `sparse_index.py` (JSONL), `builder.py` (`index_manifest.json`), `retrieval/rrf.py`, `retriever.py`, `cli.py ingest` + unit tests | **Complete** (verified offline) |
+| **M3: Sufficiency Gate, Prompts, LLM & Citations** | P0 | ~60 min | `retrieval/gate.py`, `generation/providers.py` (`MockLLMProvider`), `prompts.py` (escaped delimiters), `citations.py`, `generator.py`, `pipeline.py`, `cli.py query` | **Core Complete** (live LLM adapter pending) |
+| **M4: Streamlit Interactive UI** | P0 | ~45 min | `app/streamlit_app.py` (cached load, sidebar disclaimer/stats/mode selector, answer/abstention UI, expandable citation cards with status/dates/scores) | **Planned** |
+| **M5: Optional Cross-Encoder Reranking** | P1 | ~30 min | `retrieval/reranker.py` behind `ENABLE_RERANKER` flag + fallback test | **Planned** |
+| **M6: Evaluation Harness & Verified Benchmark** | P0/P1 | ~50 min | `evaluation/metrics.py` (M6.1), `runner.py` & `reporter.py` (M6.2), `cli.py eval` (M6.3) + verified 20–30 item `eval_benchmark.jsonl` | **Harness Complete** (real benchmark & pre-strip validity counts pending) |
+| **M7: Hardening, README & Reproducibility Audit** | P0 | ~25 min | `README.md`, full offline `pytest`, `ruff` lint pass, final doc sync, live corpus/LLM integration | **In Progress** |
 
 *(Total P0 core path M0→M4 + M6 + M7 ≈ 4.5–5.0 hrs; including optional M5 ≈ 5.0–5.5 hrs.)*
 

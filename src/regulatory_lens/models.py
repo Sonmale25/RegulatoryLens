@@ -141,6 +141,36 @@ class ChunkRecord(BaseModel):
         return self
 
 
+class IndexManifest(BaseModel):
+    """Integrity and build-configuration manifest for a local retrieval index snapshot."""
+
+    schema_version: str = "1.0"
+    built_at: datetime
+    embedding_model: str = Field(..., min_length=1)
+    embedding_dim: int = Field(..., ge=1)
+    normalized: bool = True
+    chunk_size: int = Field(..., ge=100)
+    chunk_overlap: int = Field(..., ge=0)
+    doc_count: int = Field(..., ge=0)
+    chunk_count: int = Field(..., ge=0)
+    skipped_low_text_pages: int = Field(default=0, ge=0)
+    corpus_manifest_sha256: str = Field(..., pattern=_SHA256_PATTERN)
+
+    @field_validator("built_at")
+    @classmethod
+    def validate_built_at(cls, value: datetime) -> datetime:
+        return _normalize_utc(value)
+
+    @model_validator(mode="after")
+    def validate_chunk_parameters(self) -> IndexManifest:
+        if self.chunk_overlap >= self.chunk_size:
+            raise ValueError(
+                f"chunk_overlap ({self.chunk_overlap}) must be strictly less than "
+                f"chunk_size ({self.chunk_size})"
+            )
+        return self
+
+
 class RetrievalHit(BaseModel):
     """Single ranked chunk candidate with per-stage retrieval ranks and scores."""
 

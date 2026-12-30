@@ -18,6 +18,7 @@ from regulatory_lens.models import (
     EffectiveDateStatus,
     EvalRunReport,
     EvidenceBundle,
+    IndexManifest,
     PageRecord,
     RetrievalHit,
     RetrievalMetrics,
@@ -473,3 +474,114 @@ def test_eval_run_report_normalizes_non_utc_timestamp() -> None:
     assert report.created_at.tzinfo == UTC
     assert report.created_at.hour == 12
     assert report.created_at.minute == 15
+
+
+def _make_index_manifest(**overrides: object) -> dict[str, object]:
+    data: dict[str, object] = {
+        "built_at": datetime(2026, 12, 27, 10, 0, 0, tzinfo=UTC),
+        "embedding_model": "BAAI/bge-small-en-v1.5",
+        "embedding_dim": 384,
+        "chunk_size": 1000,
+        "chunk_overlap": 180,
+        "doc_count": 3,
+        "chunk_count": 42,
+        "corpus_manifest_sha256": VALID_SHA256,
+    }
+    data.update(overrides)
+    return data
+
+
+def test_index_manifest_valid_defaults_and_json_roundtrip() -> None:
+    manifest = IndexManifest(**_make_index_manifest())
+
+    assert manifest.schema_version == "1.0"
+    assert manifest.normalized is True
+    assert manifest.skipped_low_text_pages == 0
+    assert manifest.embedding_model == "BAAI/bge-small-en-v1.5"
+    assert manifest.embedding_dim == 384
+    assert manifest.chunk_size == 1000
+    assert manifest.chunk_overlap == 180
+    assert manifest.doc_count == 3
+    assert manifest.chunk_count == 42
+    assert manifest.corpus_manifest_sha256 == VALID_SHA256
+    assert manifest.built_at.tzinfo == UTC
+
+    roundtrip = IndexManifest.model_validate_json(manifest.model_dump_json())
+    assert roundtrip == manifest
+    assert roundtrip.built_at.tzinfo == UTC
+
+
+def test_index_manifest_timestamp_timezone_handling() -> None:
+    offset_tz = timezone(timedelta(hours=5, minutes=30))
+    built_local = datetime(2026, 12, 27, 15, 30, 0, tzinfo=offset_tz)
+    manifest = IndexManifest(**_make_index_manifest(built_at=built_local))
+
+    assert manifest.built_at.tzinfo == UTC
+    assert manifest.built_at.hour == 10
+    assert manifest.built_at.minute == 0
+
+    with pytest.raises(ValidationError):
+        IndexManifest(**_make_index_manifest(built_at=datetime(2026, 12, 27, 10, 0, 0)))
+
+
+@pytest.mark.parametrize(
+    ("field_name", "bad_value"),
+    [
+        ("embedding_dim", 0),
+        ("embedding_dim", -1),
+        ("chunk_size", 99),
+        ("chunk_size", 0),
+        ("chunk_overlap", -1),
+        ("chunk_overlap", 1000),
+        ("chunk_overlap", 1200),
+        ("doc_count", -1),
+        ("chunk_count", -1),
+        ("skipped_low_text_pages", -1),
+        ("embedding_model", ""),
+    ],
+)
+def test_index_manifest_numeric_and_model_validation(field_name: str, bad_value: object) -> None:
+    with pytest.raises(ValidationError):
+        IndexManifest(**_make_index_manifest(**{field_name: bad_value}))
+
+
+@pytest.mark.parametrize("bad_sha", ["", "abc123", "z" * 64, "a" * 63, "a" * 65])
+def test_index_manifest_rejects_invalid_corpus_sha256(bad_sha: str) -> None:
+    with pytest.raises(ValidationError):
+        IndexManifest(**_make_index_manifest(corpus_manifest_sha256=bad_sha))
+
+
+@pytest.mark.parametrize(
+    "missing_field",
+    [
+        "built_at",
+        "embedding_model",
+        "embedding_dim",
+        "chunk_size",
+        "chunk_overlap",
+        "doc_count",
+        "chunk_count",
+        "corpus_manifest_sha256",
+    ],
+)
+def test_index_manifest_rejects_missing_required_fields(missing_field: str) -> None:
+    payload = _make_index_manifest()
+    del payload[missing_field]
+    with pytest.raises(ValidationError):
+        IndexManifest(**payload)
+
+
+def test_index_manifest_boundary_values() -> None:
+    manifest = IndexManifest(
+        **_make_index_manifest(
+            chunk_size=100,
+            chunk_overlap=0,
+            doc_count=0,
+            chunk_count=0,
+            skipped_low_text_pages=0,
+        )
+    )
+    assert manifest.chunk_size == 100
+    assert manifest.chunk_overlap == 0
+    assert manifest.doc_count == 0
+    assert manifest.chunk_count == 0
